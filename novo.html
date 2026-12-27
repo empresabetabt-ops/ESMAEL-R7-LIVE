@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ESMAEL R7 LIVE</title>
+<style>
+body{background:radial-gradient(circle at top,#2a2100,#000 60%);color:#fff;font-family:Arial;text-align:center;padding:20px;margin:0}
+h1{color:#d4af37;font-size:42px;letter-spacing:3px;text-shadow:0 0 18px rgba(212,175,55,.8);margin:10px}
+.gold{color:#d4af37}
+.card{background:#111;border:1px solid #d4af37;border-radius:18px;padding:18px;margin:14px auto;max-width:520px;box-shadow:0 0 22px rgba(212,175,55,.25)}
+button{background:#d4af37;color:#000;border:0;padding:14px 20px;border-radius:12px;font-weight:bold;font-size:16px;margin:4px}
+input{width:90%;padding:12px;margin:6px;border-radius:8px;font-size:16px}
+</style>
+</head>
+<body>
+<h1>ESMAEL R7 LIVE</h1>
+<p class="gold">PAINEL BAC BO LIVE</p>
+<div class="card">
+<h2 class="gold">Área VIP</h2>
+<p>Regista-te para pedir acesso VIP.</p>
+<input id="vipName" placeholder="O teu nome">
+<input id="vipContact" placeholder="WhatsApp ou email">
+<br>
+<button id="btnRequest">PEDIR ACESSO VIP</button>
+<p id="vipMsg"></p>
+</div>
+<div class="card">
+<h2 class="gold">Entrar VIP</h2>
+<p>Já foste aprovado? Mete o teu contacto.</p>
+<input id="loginContact" placeholder="WhatsApp ou email">
+<br>
+<button id="btnLogin">ENTRAR VIP</button>
+<p id="loginMsg"></p>
+</div>
+<div class="card">
+<h2 class="gold">Resultados ao vivo</h2>
+<div id="liveResults">A carregar...</div>
+</div>
+<div class="card" id="statsLock">
+<h2 class="gold">Análise do histórico</h2>
+<p>🔒 Só para VIP aprovado.</p>
+</div>
+<div class="card" id="statsCard" style="display:none">
+<h2 class="gold">Análise do histórico</h2>
+<p id="stats">A carregar...</p>
+<p id="suggestion"></p>
+<p style="font-size:13px;color:#ccc">Sugestão estatística. Não garante resultado.</p>
+</div>
+<p>ESMAEL R7 © 2026</p>
+<script>
+const SB='https://rctlxyvmyzuoudhmdkpr.supabase.co';
+const KEY='sb_publishable_LFLH7uUVtFSKT69gvT0vqw_blzzM4Tl';
+const H={'apikey':KEY,'Authorization':'Bearer '+KEY};
+document.getElementById('btnRequest').onclick=async function(){
+let n=document.getElementById('vipName').value.trim();
+let c=document.getElementById('vipContact').value.trim();
+let m=document.getElementById('vipMsg');
+if(!n||!c){m.innerText='Preenche nome e contacto.';return;}
+m.innerText='A enviar...';
+let r=await fetch(SB+'/rest/v1/vip_requests',{method:'POST',headers:{...H,'Content-Type':'application/json','Prefer':'return=minimal'},body:JSON.stringify({name:n,contact:c,status:'pending'})});
+m.innerText=r.ok?'Pedido enviado. A aguardar aprovação VIP.':'Erro ao enviar. Tenta outra vez.';
+};
+document.getElementById('btnLogin').onclick=async function(){
+let c=document.getElementById('loginContact').value.trim();
+let m=document.getElementById('loginMsg');
+if(!c){m.innerText='Mete o teu contacto.';return;}
+m.innerText='A verificar...';
+let r=await fetch(SB+'/rest/v1/vip_requests?contact=eq.'+encodeURIComponent(c)+'&status=eq.approved&select=*',{headers:H});
+let data=await r.json();
+if(data.length>0){
+m.innerText='Bem-vindo VIP!';
+document.getElementById('statsCard').style.display='block';
+document.getElementById('statsLock').style.display='none';
+}else{m.innerText='Ainda não estás aprovado. Pede acesso VIP primeiro.';}
+};
+async function loadLive(){
+let r=await fetch(SB+'/rest/v1/resultados?select=*&order=created_at.desc&limit=20',{headers:H});
+let data=await r.json();
+let h='';
+data.forEach(x=>{h+='<p>'+x.resultado.toUpperCase()+'</p>';});
+document.getElementById('liveResults').innerHTML=h||'Sem resultados ainda.';
+}
+async function loadStats(){
+let r=await fetch(SB+'/rest/v1/resultados?select=resultado',{headers:H});
+let data=await r.json();
+let p=data.filter(x=>x.resultado=='player').length;
+let b=data.filter(x=>x.resultado=='banker').length;
+let t=data.filter(x=>x.resultado=='tie').length;
+let total=data.length;
+if(total==0){
+document.getElementById('stats').innerText='Sem dados ainda.';
+document.getElementById('suggestion').innerText='';
+return;
+}
+let pp=Math.round(p/total*100);
+let bp=Math.round(b/total*100);
+let tp=Math.round(t/total*100);
+document.getElementById('stats').innerText='PLAYER: '+p+' ('+pp+'%) | BANKER: '+b+' ('+bp+'%) | TIE: '+t+' ('+tp+'%)';
+let forte='PLAYER';let fortePct=pp;
+if(bp>fortePct){forte='BANKER';fortePct=bp;}
+if(tp>fortePct){forte='TIE';fortePct=tp;}
+document.getElementById('suggestion').innerText='Mais forte no histórico: '+forte+' ('+fortePct+'%)';
+}
+loadLive();loadStats();
+setInterval(function(){loadLive();loadStats();},5000);
+</script>
+</body>
+</html>
